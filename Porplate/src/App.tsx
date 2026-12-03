@@ -1,11 +1,15 @@
+
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Cv from "./pages/Cv";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
+import Registro from "./pages/Registro";
+import Login from "./pages/Login";
+import Verificar from "./pages/Verificar";
+import Dashboard from "./pages/Dashboard";
 import { Esqueleto } from "./components/Estados";
 
-// El panel de administración se descarga aparte: quien solo mira el portfolio no lo baja.
 const Admin = lazy(() => import("./admin/Admin"));
 
 export default function App() {
@@ -14,6 +18,10 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/cv" element={<Cv />} />
+        <Route path="/registro" element={<Registro />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/verificar" element={<Verificar />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route
           path="/admin"
           element={
