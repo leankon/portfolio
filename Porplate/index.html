@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#4f46e5" />
+
+    <!--
+      Título y descripción que ven los buscadores y las redes cuando alguien comparte tu link.
+      Cambialos por los tuyos: estos textos son fijos y no se actualizan solos desde el admin.
+      (Dentro de la página, el título de la pestaña sí se actualiza con tu nombre y tu rol.)
+    -->
+    <title>Portfolio</title>
+    <meta name="description" content="Portfolio personal: proyectos, skills y experiencia." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Portfolio" />
+    <meta property="og:description" content="Portfolio personal: proyectos, skills y experiencia." />
+    <meta name="twitter:card" content="summary" />
+
+    <!-- Elige el tema (claro u oscuro) antes de que cargue la página, para que no parpadee. -->
+    <script>
+      (function () {
+        var tema = "claro";
+        try {
+          var guardado = localStorage.getItem("porplate-tema");
+          if (guardado === "claro" || guardado === "oscuro") tema = guardado;
+          else if (window.matchMedia("(prefers-color-scheme: dark)").matches) tema = "oscuro";
+        } catch (e) {}
+        document.documentElement.dataset.tema = tema;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Esta página necesita JavaScript para funcionar. / This page needs JavaScript to work.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
