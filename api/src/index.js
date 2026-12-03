@@ -7,6 +7,9 @@ import sitioRouter from "./routes/sitio.js";
 import imagenesRouter from "./routes/imagenes.js";
 import contactoRouter from "./routes/contacto.js";
 import adminRouter from "./routes/admin.js";
+import portfoliosRouter from "./routes/portfolios.js";
+import perfilPortfolioRouter from "./routes/perfilPortfolio.js";
+import proyectosPortfolioRouter from "./routes/proyectosPortfolio.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -18,7 +21,14 @@ const origenes = (process.env.CORS_ORIGIN || "http://localhost:5173,http://127.0
   .filter(Boolean);
 
 app.disable("x-powered-by");
-app.use(cors({ origin: origenes, allowedHeaders: ["Content-Type", "X-Admin-Token"] }));
+app.use(cors({
+  origin: origenes,
+  allowedHeaders: [
+    "Content-Type",
+    "X-Admin-Token",
+    "Authorization",
+  ],
+}));
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (_req, res) => {
@@ -29,6 +39,9 @@ app.use("/api", sitioRouter); // /api/sitio, /api/perfil, /api/config
 app.use("/api/imagenes", imagenesRouter);
 app.use("/api/contacto", contactoRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/portfolios", portfoliosRouter); 
+app.use("/api/portfolios", perfilPortfolioRouter);
+app.use("/api/portfolios", proyectosPortfolioRouter);
 for (const [nombre, recurso] of Object.entries(recursos)) {
   app.use(`/api/${nombre}`, crearCrud(recurso));
 }

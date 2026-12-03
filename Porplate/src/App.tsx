@@ -8,6 +8,7 @@ import Registro from "./pages/Registro";
 import Login from "./pages/Login";
 import Verificar from "./pages/Verificar";
 import Dashboard from "./pages/Dashboard";
+import EditorPortfolio from "./pages/EditorPortfolio";
 import { Esqueleto } from "./components/Estados";
 
 const Admin = lazy(() => import("./admin/Admin"));
@@ -22,6 +23,10 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/verificar" element={<Verificar />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route
+          path="/editor/:id"
+          element={<EditorPortfolio />}
+        />
         <Route
           path="/admin"
           element={
