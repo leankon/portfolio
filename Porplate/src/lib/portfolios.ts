@@ -162,3 +162,138 @@ export function editarElemento(id: string, nombre: SeccionNombre, itemId: string
 export function eliminarElemento(id: string, nombre: SeccionNombre, itemId: string) {
   return pedirApi<null>(`${ruta(id)}/${nombre}/${encodeURIComponent(itemId)}`, "DELETE");
 }
+
+// ---------- Personalización del portfolio ----------
+
+export type SeccionConfig =
+  | "proyectos"
+  | "skills"
+  | "idiomas"
+  | "experiencia"
+  | "certificados"
+  | "contacto";
+
+export type ConfigPortfolio = {
+  color_principal: string;
+  tipografia: "Inter" | "Roboto" | "Poppins" | "Montserrat";
+  tema: "claro" | "oscuro" | "automatico";
+  idioma: "es" | "en";
+  secciones_visibles: SeccionConfig[];
+  orden_secciones: SeccionConfig[];
+};
+
+export function obtenerConfig(id: string) {
+  return pedirApi<ConfigPortfolio>(
+    `${ruta(id)}/config`
+  );
+}
+
+export function guardarConfig(
+  id: string,
+  config: ConfigPortfolio
+) {
+  return pedirApi<ConfigPortfolio>(
+    `${ruta(id)}/config`,
+    "PUT",
+    config
+  );
+}
+
+export function cambiarPublicacion(
+  id: string,
+  publicado: boolean
+) {
+  return pedirApi<Portfolio>(
+    `${ruta(id)}/publicacion`,
+    "PATCH",
+    { publicado }
+  );
+}
+
+export type PortfolioPublico = {
+  slug: string;
+  plantilla: string;
+  perfil: {
+    nombre: string;
+    rol_es: string;
+    rol_en: string;
+    bio_es: string;
+    bio_en: string;
+    ubicacion: string;
+    foto: string;
+    disponible: boolean;
+  };
+  config: ConfigPortfolio;
+  proyectos: {
+    title_es: string;
+    title_en: string;
+    description_es: string;
+    description_en: string;
+    image: string;
+    repo: string;
+    demo: string;
+    tecnologias: string[];
+    destacado: boolean;
+  }[];
+  skills: {
+    nombre: string;
+    categoria: string;
+    icono: string;
+  }[];
+  idiomas: {
+    nombre_es: string;
+    nombre_en: string;
+    nivel_es: string;
+    nivel_en: string;
+  }[];
+  experiencia: {
+    tipo: string;
+    organizacion: string;
+    rol_es: string;
+    rol_en: string;
+    desde: string;
+    hasta: string;
+    descripcion_es: string;
+    descripcion_en: string;
+  }[];
+  certificados: {
+    title: string;
+    issuer: string;
+    fecha: string;
+    link: string;
+    image: string;
+  }[];
+  contacto: {
+    email: string;
+    github: string;
+    linkedin: string;
+    twitter: string;
+    sitio: string;
+  } | null;
+};
+
+export async function obtenerPortfolioPublico(
+  slug: string,
+  signal?: AbortSignal
+): Promise<PortfolioPublico> {
+  const base = (
+    import.meta.env.VITE_API_URL || ""
+  ).replace(/\/+$/, "");
+
+  const respuesta = await fetch(
+    `${base}/api/publico/${encodeURIComponent(slug)}`,
+    { signal, cache: "no-store" }
+  );
+
+  if (respuesta.status === 404) {
+    throw new Error(
+      "Este portfolio no existe o no está publicado."
+    );
+  }
+
+  if (!respuesta.ok) {
+    throw new Error("No se pudo cargar el portfolio.");
+  }
+
+  return respuesta.json();
+}

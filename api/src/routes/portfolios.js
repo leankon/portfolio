@@ -97,4 +97,67 @@ router.post("/", async (req, res) => {
   }
 });
 
+// Publicar o despublicar un portfolio.
+router.patch("/:id/publicacion", async (req, res) => {
+  const { id } = req.params;
+  const { publicado } = req.body ?? {};
+
+  const uuidValido =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuidValido.test(id)) {
+    return res.status(400).json({
+      error: "Portfolio inválido.",
+    });
+  }
+
+  if (typeof publicado !== "boolean") {
+    return res.status(400).json({
+      error: "Estado de publicación inválido.",
+    });
+  }
+
+  const { rows } = await pool.query(
+    `UPDATE public.portfolios p
+     SET publicado = $3,
+         updated_at = NOW()
+     WHERE p.id = $1
+       AND p.owner_id = $2
+       AND (
+         $3 = FALSE
+         OR EXISTS (
+           SELECT 1
+           FROM public.portfolio_perfil pf
+           WHERE pf.portfolio_id = p.id
+             AND LENGTH(TRIM(pf.nombre)) > 0
+         )
+       )
+     RETURNING id, slug, publicado, plantilla,
+               created_at, updated_at`,
+    [id, req.usuario.id, publicado]
+  );
+
+  if (!rows.length) {
+    const resultado = await pool.query(
+      `SELECT id
+       FROM public.portfolios
+       WHERE id = $1 AND owner_id = $2`,
+      [id, req.usuario.id]
+    );
+
+    if (!resultado.rows.length) {
+      return res.status(404).json({
+        error: "Portfolio no encontrado.",
+      });
+    }
+
+    return res.status(400).json({
+      error: "Completá tu nombre antes de publicar.",
+    });
+  }
+
+  res.set("Cache-Control", "no-store");
+  res.json(rows[0]);
+});
+
 export default router;

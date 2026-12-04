@@ -1,6 +1,7 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
+import configPortfolioRouter from "./routes/configPortfolio.js";
 import { recursos } from "./recursos.js";
 import { crearCrud } from "./crud.js";
 import sitioRouter from "./routes/sitio.js";
@@ -11,6 +12,7 @@ import portfoliosRouter from "./routes/portfolios.js";
 import perfilPortfolioRouter from "./routes/perfilPortfolio.js";
 import proyectosPortfolioRouter from "./routes/proyectosPortfolio.js";
 import { routersSecciones } from "./routes/recursosPortfolio.js";
+import portfolioPublicoRouter from "./routes/portfolioPublico.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -36,6 +38,7 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
 
+app.use("/api/publico", portfolioPublicoRouter);
 app.use("/api", sitioRouter); // /api/sitio, /api/perfil, /api/config
 app.use("/api/imagenes", imagenesRouter);
 app.use("/api/contacto", contactoRouter);
@@ -43,6 +46,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/portfolios", portfoliosRouter); 
 app.use("/api/portfolios", perfilPortfolioRouter);
 app.use("/api/portfolios", proyectosPortfolioRouter);
+app.use("/api/portfolios", configPortfolioRouter);
 for (const router of routersSecciones) app.use("/api/portfolios", router);
 for (const [nombre, recurso] of Object.entries(recursos)) {
   app.use(`/api/${nombre}`, crearCrud(recurso));

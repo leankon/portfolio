@@ -5,10 +5,10 @@ import { authClient } from "../lib/auth";
 import {
   crearPortfolio,
   listarPortfolios,
+  cambiarPublicacion,
   type Portfolio,
 } from "../lib/portfolios";
 import "../admin/admin.css";
-
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [errorMensaje, setErrorMensaje] = useState("");
   const [creando, setCreando] = useState(false);
   const [cargando, setCargando] = useState(true);
+  const [procesando, setProcesando] = useState<string | null>(null);
 
   useEffect(() => {
     if (!usuarioId) {
@@ -33,6 +34,7 @@ export default function Dashboard() {
     }
 
     let activo = true;
+
     setCargando(true);
     setPortfolios([]);
     setErrorMensaje("");
@@ -77,6 +79,70 @@ export default function Dashboard() {
     }
   }
 
+  function enlacePublico(portfolio: Portfolio) {
+    return `${window.location.origin}/${portfolio.slug}`;
+  }
+
+  async function alternarPublicacion(portfolio: Portfolio) {
+    setErrorMensaje("");
+    setAviso("");
+
+    const nuevoEstado = !portfolio.publicado;
+
+    if (nuevoEstado) {
+      const confirmado = window.confirm(
+        "Tu portfolio y sus secciones visibles serán públicos. " +
+        "Los datos de contacto también serán públicos si esa sección está habilitada. " +
+        "¿Querés continuar?"
+      );
+
+      if (!confirmado) return;
+    }
+
+    setProcesando(portfolio.id);
+
+    try {
+      const actualizado = await cambiarPublicacion(
+        portfolio.id,
+        nuevoEstado
+      );
+
+      setPortfolios((anteriores) =>
+        anteriores.map((p) =>
+          p.id === actualizado.id ? actualizado : p
+        )
+      );
+
+      setAviso(
+        nuevoEstado
+          ? "Portfolio publicado correctamente."
+          : "Portfolio despublicado correctamente."
+      );
+    } catch (err) {
+      setErrorMensaje(
+        err instanceof Error
+          ? err.message
+          : "No se pudo cambiar la publicación."
+      );
+    } finally {
+      setProcesando(null);
+    }
+  }
+
+  async function copiarEnlace(portfolio: Portfolio) {
+    setErrorMensaje("");
+    setAviso("");
+
+    try {
+      await navigator.clipboard.writeText(
+        enlacePublico(portfolio)
+      );
+
+      setAviso("Enlace copiado correctamente.");
+    } catch {
+      setErrorMensaje("No se pudo copiar el enlace.");
+    }
+  }
 
   async function cerrarSesion() {
     try {
@@ -117,6 +183,8 @@ export default function Dashboard() {
           justifyContent: "space-between",
           alignItems: "center",
           padding: "30px 0",
+          gap: 12,
+          flexWrap: "wrap",
         }}
       >
         <h2>Porplate.</h2>
@@ -124,7 +192,7 @@ export default function Dashboard() {
         <button
           className="btn btn-suave"
           onClick={cerrarSesion}
-          disabled={creando}
+          disabled={creando || procesando !== null}
         >
           Cerrar sesión
         </button>
@@ -161,7 +229,9 @@ export default function Dashboard() {
             <h3>Nuevo portfolio</h3>
 
             <div className="campo">
-              <label htmlFor="slug">Nombre de la URL</label>
+              <label htmlFor="slug">
+                Nombre de la URL
+              </label>
 
               <input
                 id="slug"
@@ -170,7 +240,7 @@ export default function Dashboard() {
                 placeholder="mi-portfolio"
                 minLength={3}
                 maxLength={40}
-                pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]"
+                pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]"
                 required
               />
 
@@ -209,7 +279,7 @@ export default function Dashboard() {
             style={{
               display: "grid",
               gridTemplateColumns:
-                "repeat(auto-fit, minmax(240px, 1fr))",
+                "repeat(auto-fit, minmax(min(280px, 100%), 1fr))",
               gap: "20px",
               marginTop: "20px",
             }}
@@ -223,21 +293,102 @@ export default function Dashboard() {
                   padding: "24px",
                 }}
               >
-                <h3>{portfolio.slug}</h3>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 10,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <h3>{portfolio.slug}</h3>
 
-                <p className="tenue">
-                  {portfolio.publicado
-                    ? "Publicado"
-                    : "Borrador"}
+                  <span
+                    style={{
+                      padding: "5px 12px",
+                      borderRadius: 20,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: portfolio.publicado
+                        ? "#16a34a20"
+                        : "#8882",
+                      color: portfolio.publicado
+                        ? "#22c55e"
+                        : "inherit",
+                    }}
+                  >
+                    {portfolio.publicado
+                      ? "Publicado"
+                      : "Borrador"}
+                  </span>
+                </div>
+
+                <p
+                  className="tenue"
+                  style={{
+                    marginTop: 12,
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {enlacePublico(portfolio)}
                 </p>
 
-                <button
-  className="btn btn-suave"
-  style={{ marginTop: "15px" }}
-  onClick={() => navigate(`/editor/${portfolio.id}`)}
->
-  Editar portfolio
-</button>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 10,
+                    marginTop: 20,
+                  }}
+                >
+                  <button
+                    className="btn btn-suave"
+                    onClick={() =>
+                      navigate(`/editor/${portfolio.id}`)
+                    }
+                  >
+                    Editar portfolio
+                  </button>
+
+                  <button
+                    className={
+                      portfolio.publicado
+                        ? "btn btn-suave"
+                        : "btn btn-primario"
+                    }
+                    disabled={procesando !== null}
+                    onClick={() =>
+                      alternarPublicacion(portfolio)
+                    }
+                  >
+                    {procesando === portfolio.id
+                      ? "Procesando..."
+                      : portfolio.publicado
+                        ? "Despublicar"
+                        : "Publicar"}
+                  </button>
+
+                  {portfolio.publicado && (
+                    <>
+                      <button
+                        className="btn btn-suave"
+                        onClick={() => copiarEnlace(portfolio)}
+                      >
+                        Copiar enlace
+                      </button>
+
+                      <a
+                        className="btn btn-suave"
+                        href={enlacePublico(portfolio)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Ver portfolio
+                      </a>
+                    </>
+                  )}
+                </div>
               </article>
             ))}
           </div>

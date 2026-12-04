@@ -1,4 +1,4 @@
-
+import EditorConfig from "../components/EditorConfig";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Link,
@@ -290,7 +290,8 @@ export default function EditorPortfolio() {
       </form>
 
       <EditorProyectos portfolioId={id} />
-      <EditorSecciones portfolioId={id} />
+<EditorSecciones portfolioId={id} />
+<EditorConfig portfolioId={id} />
     </main>
   );
 }
