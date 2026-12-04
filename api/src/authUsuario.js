@@ -1,17 +1,33 @@
-
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const issuer = process.env.NEON_AUTH_ISSUER;
-const audience = process.env.NEON_AUTH_AUDIENCE;
-const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
+// La configuración se lee la primera vez que alguien inicia sesión, no al arrancar:
+// así, si falta una variable, solo fallan las rutas con usuarios y no toda la API.
+let configuracion = null;
 
-if (!issuer || !audience || !jwksUrl) {
-  throw new Error("Falta configurar Neon Auth.");
+function leerConfiguracion() {
+  if (configuracion) return configuracion;
+
+  const issuer = process.env.NEON_AUTH_ISSUER;
+  const audience = process.env.NEON_AUTH_AUDIENCE;
+  const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
+
+  if (!issuer || !audience || !jwksUrl) return null;
+
+  configuracion = { issuer, audience, JWKS: createRemoteJWKSet(new URL(jwksUrl)) };
+  return configuracion;
 }
 
-const JWKS = createRemoteJWKSet(new URL(jwksUrl));
-
 export async function requerirUsuario(req, res, next) {
+  const config = leerConfiguracion();
+
+  if (!config) {
+    console.error("Falta configurar Neon Auth (NEON_AUTH_ISSUER, NEON_AUTH_AUDIENCE, NEON_AUTH_JWKS_URL).");
+    return res.status(503).json({
+      error: "El inicio de sesión no está configurado en el servidor.",
+    });
+  }
+
+  const { issuer, audience, JWKS } = config;
   const authorization = req.get("Authorization") || "";
 
   const match = authorization.match(/^Bearer (\S+)$/i);

@@ -3,6 +3,9 @@ import { Router } from "express";
 import { pool } from "../db.js";
 import { requerirUsuario } from "../authUsuario.js";
 
+// Máximo de portfolios por usuario.
+export const MAX_PORTFOLIOS = 10;
+
 const router = Router();
 
 router.use(requerirUsuario);
@@ -58,6 +61,17 @@ router.post("/", async (req, res) => {
   if (reservados.includes(slug)) {
     return res.status(400).json({
       error: "Este nombre está reservado.",
+    });
+  }
+
+  const { rows: cuenta } = await pool.query(
+    "SELECT count(*)::int AS total FROM public.portfolios WHERE owner_id = $1",
+    [req.usuario.id]
+  );
+
+  if (cuenta[0].total >= MAX_PORTFOLIOS) {
+    return res.status(400).json({
+      error: `Podés tener hasta ${MAX_PORTFOLIOS} portfolios.`,
     });
   }
 

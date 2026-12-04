@@ -4,6 +4,7 @@ import { pool } from "../db.js";
 import { requerirUsuario } from "../authUsuario.js";
 import { validar } from "../validar.js";
 import { recursos } from "../recursos.js";
+import { MAX_ELEMENTOS } from "./recursosPortfolio.js";
 
 const router = Router();
 
@@ -67,6 +68,16 @@ router.post("/:id/proyectos", async (req, res) => {
 
   if (error) {
     return res.status(400).json({ error });
+  }
+
+  const { rows: cuenta } = await pool.query(
+    "SELECT count(*)::int AS total FROM public.portfolio_proyectos WHERE portfolio_id = $1",
+    [req.params.id]
+  );
+  if (cuenta[0].total >= MAX_ELEMENTOS) {
+    return res.status(400).json({
+      error: `Llegaste al máximo de ${MAX_ELEMENTOS} elementos en esta sección.`,
+    });
   }
 
   const claves = Object.keys(datos);

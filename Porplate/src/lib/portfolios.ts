@@ -1,4 +1,3 @@
-
 export type Portfolio = {
   id: string;
   slug: string;
@@ -32,16 +31,18 @@ async function obtenerToken(): Promise<string> {
   return datos.token;
 }
 
-async function solicitar<T>(
-  metodo: string,
+// Pide algo a la API con la sesión del usuario. Todas las funciones de abajo usan esta.
+async function pedirApi<T>(
+  ruta: string,
+  metodo = "GET",
   body?: object
 ): Promise<T> {
   const token = await obtenerToken();
   const apiUrl = import.meta.env.VITE_API_URL;
 
-  const respuesta = await fetch(
-    `${apiUrl.replace(/\/$/, "")}/api/portfolios`,
-    {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`${apiUrl.replace(/\/$/, "")}/api/portfolios${ruta}`, {
       method: metodo,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -49,14 +50,18 @@ async function solicitar<T>(
       },
       cache: "no-store",
       body: body ? JSON.stringify(body) : undefined,
-    }
-  );
+    });
+  } catch {
+    throw new Error("No hay conexión con el servidor.");
+  }
 
-  const datos = await respuesta.json();
+  // Un 204 (por ejemplo al borrar) no trae contenido.
+  const datos = respuesta.status === 204 ? null : await respuesta.json().catch(() => null);
 
   if (!respuesta.ok) {
     throw new Error(
-      datos.error || "No se pudo completar la solicitud."
+      (datos && typeof datos.error === "string" && datos.error) ||
+        "No se pudo completar la solicitud."
     );
   }
 
@@ -64,11 +69,11 @@ async function solicitar<T>(
 }
 
 export function listarPortfolios() {
-  return solicitar<Portfolio[]>("GET");
+  return pedirApi<Portfolio[]>("");
 }
 
 export function crearPortfolio(slug: string) {
-  return solicitar<Portfolio>("POST", { slug });
+  return pedirApi<Portfolio>("", "POST", { slug });
 }
 
 export type PerfilPortfolio = {
@@ -88,43 +93,72 @@ export type PerfilPortfolio = {
   sitio: string;
 };
 
-async function solicitarPerfil<T>(
-  id: string,
-  metodo: string,
-  body?: object
-): Promise<T> {
-  const token = await obtenerToken();
-  const apiUrl = import.meta.env.VITE_API_URL;
-
-  const respuesta = await fetch(
-    `${apiUrl.replace(/\/$/, "")}/api/portfolios/${encodeURIComponent(id)}/perfil`,
-    {
-      method: metodo,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      cache: "no-store",
-      body: body ? JSON.stringify(body) : undefined,
-    }
-  );
-
-  const datos = await respuesta.json();
-
-  if (!respuesta.ok) {
-    throw new Error(datos.error || "Error al consultar el perfil.");
-  }
-
-  return datos as T;
-}
+const ruta = (id: string) => `/${encodeURIComponent(id)}`;
 
 export function obtenerPerfil(id: string) {
-  return solicitarPerfil<PerfilPortfolio>(id, "GET");
+  return pedirApi<PerfilPortfolio>(`${ruta(id)}/perfil`);
 }
 
-export function guardarPerfil(
-  id: string,
-  perfil: PerfilPortfolio
-) {
-  return solicitarPerfil<PerfilPortfolio>(id, "PUT", perfil);
+export function guardarPerfil(id: string, perfil: PerfilPortfolio) {
+  return pedirApi<PerfilPortfolio>(`${ruta(id)}/perfil`, "PUT", perfil);
+}
+
+// ---------- Proyectos ----------
+
+export type Proyecto = {
+  id: string;
+  portfolio_id: string;
+  title_es: string;
+  title_en: string;
+  description_es: string;
+  description_en: string;
+  image: string;
+  repo: string;
+  demo: string;
+  tecnologias: string[];
+  destacado: boolean;
+  orden: number;
+  created_at: string;
+};
+
+// Lo que se manda al crear o editar un proyecto.
+export type DatosProyecto = Omit<Proyecto, "id" | "portfolio_id" | "orden" | "created_at">;
+
+export function listarProyectos(id: string) {
+  return pedirApi<Proyecto[]>(`${ruta(id)}/proyectos`);
+}
+
+export function crearProyecto(id: string, datos: DatosProyecto) {
+  return pedirApi<Proyecto>(`${ruta(id)}/proyectos`, "POST", datos);
+}
+
+export function editarProyecto(id: string, proyectoId: string, datos: DatosProyecto) {
+  return pedirApi<Proyecto>(`${ruta(id)}/proyectos/${encodeURIComponent(proyectoId)}`, "PUT", datos);
+}
+
+export function eliminarProyecto(id: string, proyectoId: string) {
+  return pedirApi<null>(`${ruta(id)}/proyectos/${encodeURIComponent(proyectoId)}`, "DELETE");
+}
+
+// ---------- Skills, idiomas, experiencia y certificados ----------
+// Las cuatro secciones funcionan igual: una lista de elementos con id.
+
+export type SeccionNombre = "skills" | "idiomas" | "experiencia" | "certificados";
+
+export type ElementoSeccion = { id: string; [campo: string]: unknown };
+
+export function listarSeccion(id: string, nombre: SeccionNombre) {
+  return pedirApi<ElementoSeccion[]>(`${ruta(id)}/${nombre}`);
+}
+
+export function crearElemento(id: string, nombre: SeccionNombre, datos: object) {
+  return pedirApi<ElementoSeccion>(`${ruta(id)}/${nombre}`, "POST", datos);
+}
+
+export function editarElemento(id: string, nombre: SeccionNombre, itemId: string, datos: object) {
+  return pedirApi<ElementoSeccion>(`${ruta(id)}/${nombre}/${encodeURIComponent(itemId)}`, "PUT", datos);
+}
+
+export function eliminarElemento(id: string, nombre: SeccionNombre, itemId: string) {
+  return pedirApi<null>(`${ruta(id)}/${nombre}/${encodeURIComponent(itemId)}`, "DELETE");
 }

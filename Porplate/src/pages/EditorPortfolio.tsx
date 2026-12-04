@@ -11,6 +11,8 @@ import {
   guardarPerfil,
   type PerfilPortfolio,
 } from "../lib/portfolios";
+import EditorProyectos from "../components/EditorProyectos";
+import EditorSecciones from "../components/EditorSecciones";
 import "../admin/admin.css";
 
 export default function EditorPortfolio() {
@@ -286,6 +288,9 @@ export default function EditorPortfolio() {
           {guardando ? "Guardando..." : "Guardar cambios"}
         </button>
       </form>
+
+      <EditorProyectos portfolioId={id} />
+      <EditorSecciones portfolioId={id} />
     </main>
   );
 }

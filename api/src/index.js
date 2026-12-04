@@ -10,6 +10,7 @@ import adminRouter from "./routes/admin.js";
 import portfoliosRouter from "./routes/portfolios.js";
 import perfilPortfolioRouter from "./routes/perfilPortfolio.js";
 import proyectosPortfolioRouter from "./routes/proyectosPortfolio.js";
+import { routersSecciones } from "./routes/recursosPortfolio.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -42,6 +43,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/portfolios", portfoliosRouter); 
 app.use("/api/portfolios", perfilPortfolioRouter);
 app.use("/api/portfolios", proyectosPortfolioRouter);
+for (const router of routersSecciones) app.use("/api/portfolios", router);
 for (const [nombre, recurso] of Object.entries(recursos)) {
   app.use(`/api/${nombre}`, crearCrud(recurso));
 }

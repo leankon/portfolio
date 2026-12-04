@@ -92,6 +92,25 @@ Entrá a `tu-pagina.vercel.app/admin`, ingresá el `ADMIN_TOKEN` y completá el 
 - **Lenguajes de GitHub**: se calculan una vez, desde el panel (Ajustes), contando el lenguaje principal de tus repos públicos.
 - **Seguridad**: si no configurás `ADMIN_TOKEN`, nadie puede modificar nada. Los links se validan y solo se aceptan `http` y `https`.
 
+## Porplate 2.0 (varios usuarios)
+
+La rama `porplate-v2` agrega cuentas: registro, verificación de correo, login y un panel donde cada persona edita sus propios portfolios. Se suma lo siguiente.
+
+**Tablas.** Además de `api/schema.sql`, corré en el SQL Editor de Neon los archivos de `api/migrations/` en orden (`001_portfolios.sql` y `002_portfolio_secciones.sql`). Se pueden repetir sin problema.
+
+**Variables de entorno nuevas:**
+
+| Dónde | Variable | Qué es |
+| --- | --- | --- |
+| API | `NEON_AUTH_ISSUER` | Quién firma los tokens de sesión. Sale de Neon → Auth. |
+| API | `NEON_AUTH_AUDIENCE` | Para quién son los tokens. Sale de Neon → Auth. |
+| API | `NEON_AUTH_JWKS_URL` | Dirección con las claves públicas para verificarlos. Sale de Neon → Auth. |
+| Página | `VITE_NEON_AUTH_URL` | Dirección de Neon Auth de tu proyecto. |
+
+Sin las tres de la API, todo lo demás funciona, pero las rutas de usuarios (`/api/portfolios`) responden que el inicio de sesión no está configurado.
+
+**Cómo se protege cada cuenta.** La API verifica el token de sesión en cada pedido y siempre filtra por el usuario dueño del portfolio. Si alguien pide un portfolio ajeno, recibe "no encontrado". Cada usuario puede tener hasta 10 portfolios y cada sección hasta 200 elementos.
+
 ## Autores
 
 Ramiro Langsam ([@RamiroLangsam](https://github.com/RamiroLangsam)) y Leandro Kon ([@leankon](https://github.com/leankon)).
