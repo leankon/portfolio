@@ -13,6 +13,7 @@ import perfilPortfolioRouter from "./routes/perfilPortfolio.js";
 import proyectosPortfolioRouter from "./routes/proyectosPortfolio.js";
 import { routersSecciones } from "./routes/recursosPortfolio.js";
 import portfolioPublicoRouter from "./routes/portfolioPublico.js";
+import imagenesPortfolioRouter from "./routes/imagenesPortfolio.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -37,7 +38,7 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
-
+app.use("/api/portfolios", imagenesPortfolioRouter);
 app.use("/api/publico", portfolioPublicoRouter);
 app.use("/api", sitioRouter); // /api/sitio, /api/perfil, /api/config
 app.use("/api/imagenes", imagenesRouter);

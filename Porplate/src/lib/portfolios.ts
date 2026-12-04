@@ -297,3 +297,127 @@ export async function obtenerPortfolioPublico(
 
   return respuesta.json();
 }
+
+export type ImagenPortfolio = {
+  id: string;
+  mime: string;
+  tamano: number;
+  url: string;
+  created_at?: string;
+};
+
+export async function subirImagenPortfolio(
+  portfolioId: string,
+  archivo: Blob
+): Promise<ImagenPortfolio> {
+  const token = await obtenerToken();
+
+  const base = (
+    import.meta.env.VITE_API_URL || ""
+  ).replace(/\/+$/, "");
+
+  const respuesta = await fetch(
+    `${base}/api/portfolios/${encodeURIComponent(portfolioId)}/imagenes`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": archivo.type,
+      },
+      body: archivo,
+    }
+  );
+
+  const datos = await respuesta.json();
+
+  if (!respuesta.ok) {
+    throw new Error(
+      datos.error || "No se pudo subir la imagen."
+    );
+  }
+
+  return datos;
+}
+
+export async function obtenerImagenPortfolio(
+  portfolioId: string,
+  imagenId: string
+): Promise<Blob> {
+  const token = await obtenerToken();
+
+  const base = (
+    import.meta.env.VITE_API_URL || ""
+  ).replace(/\/+$/, "");
+
+  const respuesta = await fetch(
+    `${base}/api/portfolios/${encodeURIComponent(portfolioId)}/imagenes/${encodeURIComponent(imagenId)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    }
+  );
+
+  if (!respuesta.ok) {
+    throw new Error("No se pudo cargar la imagen.");
+  }
+
+  return respuesta.blob();
+}
+
+export function urlImagenPublica(
+  valor: string,
+  slug: string
+): string | undefined {
+  if (!valor) return undefined;
+
+  const referencia =
+    /^\/api\/portfolios\/([0-9a-f-]{36})\/imagenes\/([0-9a-f-]{36})$/.exec(valor);
+
+  if (referencia) {
+    const base = (
+      import.meta.env.VITE_API_URL || ""
+    ).replace(/\/+$/, "");
+
+    return `${base}/api/publico/${encodeURIComponent(slug)}/imagenes/${encodeURIComponent(referencia[2])}`;
+  }
+
+  try {
+    const url = new URL(valor);
+
+    return ["http:", "https:"].includes(url.protocol)
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export type ImagenBiblioteca = {
+  id: string;
+  mime: string;
+  tamano: number;
+  created_at: string;
+  en_uso: boolean;
+  url: string;
+};
+
+export function listarImagenesPortfolio(id: string) {
+  return pedirApi<ImagenBiblioteca[]>(
+    `${ruta(id)}/imagenes`
+  );
+}
+
+export function eliminarImagenPortfolio(
+  id: string,
+  imagenId: string
+) {
+  return pedirApi<{
+    ok: boolean;
+    mensaje: string;
+  }>(
+    `${ruta(id)}/imagenes/${encodeURIComponent(imagenId)}`,
+    "DELETE"
+  );
+}

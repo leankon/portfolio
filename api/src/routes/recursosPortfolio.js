@@ -1,51 +1,65 @@
+
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requerirUsuario } from "../authUsuario.js";
 import { validar } from "../validar.js";
 import { recursos } from "../recursos.js";
+import { validarImagenPortfolio } from "../validarImagenPortfolio.js";
 
 const uuidValido =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Máximo de elementos de cada tipo por portfolio (evita llenar la base).
 export const MAX_ELEMENTOS = 200;
 
-// Las imágenes de cada usuario se cargan por link (no hay almacenamiento propio todavía).
+// Los certificados admiten imágenes propias y externas.
 const sobrescribir = {
-  certificados: { image: { tipo: "url" } },
+  certificados: {
+    image: {
+      tipo: "imagen_portfolio",
+      et: "La imagen",
+    },
+  },
 };
 
-// Arma las rutas de un recurso que cuelga de un portfolio:
-//   GET/POST /api/portfolios/:id/<nombre>   y   PUT/DELETE /api/portfolios/:id/<nombre>/:itemId
-// El nombre de la tabla sale de una lista fija, nunca del pedido.
 function crearRutas(nombre) {
   const tabla = `public.portfolio_${nombre}`;
-  const campos = { ...recursos[nombre].campos, ...sobrescribir[nombre] };
+
+  const campos = {
+    ...recursos[nombre].campos,
+    ...sobrescribir[nombre],
+  };
+
   const router = Router();
 
   router.use(requerirUsuario);
 
-  // Antes de cualquier cosa: el portfolio tiene que ser del usuario.
+  // Comprobar la propiedad del portfolio.
   router.use(`/:id/${nombre}`, async (req, res, next) => {
     const { id } = req.params;
 
     if (!uuidValido.test(id)) {
-      return res.status(400).json({ error: "Portfolio inválido." });
+      return res.status(400).json({
+        error: "Portfolio inválido.",
+      });
     }
 
     const { rows } = await pool.query(
-      `SELECT id FROM public.portfolios WHERE id = $1 AND owner_id = $2`,
+      `SELECT id FROM public.portfolios
+       WHERE id = $1 AND owner_id = $2`,
       [id, req.usuario.id]
     );
 
     if (!rows.length) {
-      return res.status(404).json({ error: "Portfolio no encontrado." });
+      return res.status(404).json({
+        error: "Portfolio no encontrado.",
+      });
     }
 
     res.set("Cache-Control", "no-store");
     next();
   });
 
+  // Listar elementos.
   router.get(`/:id/${nombre}`, async (req, res) => {
     const { rows } = await pool.query(
       `SELECT * FROM ${tabla}
@@ -53,17 +67,43 @@ function crearRutas(nombre) {
        ORDER BY orden, created_at, id`,
       [req.params.id]
     );
+
     res.json(rows);
   });
 
+  // Crear elementos.
   router.post(`/:id/${nombre}`, async (req, res) => {
-    const { datos, error } = validar(req.body, campos, { crear: true });
-    if (error) return res.status(400).json({ error });
+    const { datos, error } = validar(
+      req.body,
+      campos,
+      { crear: true }
+    );
+
+    if (error) {
+      return res.status(400).json({ error });
+    }
+
+    if (nombre === "certificados") {
+      const comprobacion = await validarImagenPortfolio(
+        datos.image,
+        req.params.id,
+        req.usuario.id
+      );
+
+      if (!comprobacion.ok) {
+        return res.status(400).json({
+          error: comprobacion.error,
+        });
+      }
+    }
 
     const { rows: cuenta } = await pool.query(
-      `SELECT count(*)::int AS total FROM ${tabla} WHERE portfolio_id = $1`,
+      `SELECT count(*)::int AS total
+       FROM ${tabla}
+       WHERE portfolio_id = $1`,
       [req.params.id]
     );
+
     if (cuenta[0].total >= MAX_ELEMENTOS) {
       return res.status(400).json({
         error: `Llegaste al máximo de ${MAX_ELEMENTOS} elementos en esta sección.`,
@@ -71,10 +111,14 @@ function crearRutas(nombre) {
     }
 
     const claves = Object.keys(datos);
-    const parametros = claves.map((_, i) => `$${i + 2}`).join(", ");
+
+    const parametros = claves
+      .map((_, i) => `$${i + 2}`)
+      .join(", ");
 
     const { rows } = await pool.query(
-      `INSERT INTO ${tabla} (portfolio_id${claves.length ? ", " + claves.join(", ") : ""})
+      `INSERT INTO ${tabla}
+       (portfolio_id${claves.length ? ", " + claves.join(", ") : ""})
        VALUES ($1${claves.length ? ", " + parametros : ""})
        RETURNING *`,
       [req.params.id, ...Object.values(datos)]
@@ -83,52 +127,89 @@ function crearRutas(nombre) {
     res.status(201).json(rows[0]);
   });
 
+  // Editar elementos.
   router.put(`/:id/${nombre}/:itemId`, async (req, res) => {
     const { id, itemId } = req.params;
 
     if (!uuidValido.test(itemId)) {
-      return res.status(400).json({ error: "Elemento inválido." });
+      return res.status(400).json({
+        error: "Elemento inválido.",
+      });
     }
 
-    const { datos, error } = validar(req.body, campos, { crear: false });
-    if (error) return res.status(400).json({ error });
+    const { datos, error } = validar(
+      req.body,
+      campos,
+      { crear: false }
+    );
+
+    if (error) {
+      return res.status(400).json({ error });
+    }
+
+    if (nombre === "certificados") {
+      const comprobacion = await validarImagenPortfolio(
+        datos.image,
+        id,
+        req.usuario.id
+      );
+
+      if (!comprobacion.ok) {
+        return res.status(400).json({
+          error: comprobacion.error,
+        });
+      }
+    }
 
     const claves = Object.keys(datos);
+
     if (!claves.length) {
-      return res.status(400).json({ error: "No hay cambios para guardar." });
+      return res.status(400).json({
+        error: "No hay cambios para guardar.",
+      });
     }
 
-    const actualizar = claves.map((c, i) => `${c} = $${i + 3}`).join(", ");
+    const actualizar = claves
+      .map((c, i) => `${c} = $${i + 3}`)
+      .join(", ");
 
-    // portfolio_id en el WHERE: un elemento de otro portfolio nunca coincide.
     const { rows } = await pool.query(
-      `UPDATE ${tabla} SET ${actualizar}
+      `UPDATE ${tabla}
+       SET ${actualizar}
        WHERE id = $1 AND portfolio_id = $2
        RETURNING *`,
       [itemId, id, ...Object.values(datos)]
     );
 
     if (!rows.length) {
-      return res.status(404).json({ error: "Elemento no encontrado." });
+      return res.status(404).json({
+        error: "Elemento no encontrado.",
+      });
     }
 
     res.json(rows[0]);
   });
 
+  // Eliminar elementos.
   router.delete(`/:id/${nombre}/:itemId`, async (req, res) => {
     const { id, itemId } = req.params;
 
     if (!uuidValido.test(itemId)) {
-      return res.status(400).json({ error: "Elemento inválido." });
+      return res.status(400).json({
+        error: "Elemento inválido.",
+      });
     }
 
     const resultado = await pool.query(
-      `DELETE FROM ${tabla} WHERE id = $1 AND portfolio_id = $2`,
+      `DELETE FROM ${tabla}
+       WHERE id = $1 AND portfolio_id = $2`,
       [itemId, id]
     );
 
     if (!resultado.rowCount) {
-      return res.status(404).json({ error: "Elemento no encontrado." });
+      return res.status(404).json({
+        error: "Elemento no encontrado.",
+      });
     }
 
     res.status(204).end();
@@ -137,6 +218,12 @@ function crearRutas(nombre) {
   return router;
 }
 
-export const NOMBRES_SECCIONES = ["skills", "idiomas", "experiencia", "certificados"];
+export const NOMBRES_SECCIONES = [
+  "skills",
+  "idiomas",
+  "experiencia",
+  "certificados",
+];
 
-export const routersSecciones = NOMBRES_SECCIONES.map(crearRutas);
+export const routersSecciones =
+  NOMBRES_SECCIONES.map(crearRutas);

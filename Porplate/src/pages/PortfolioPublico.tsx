@@ -1,12 +1,12 @@
-
+﻿
 import { useEffect, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import {
   obtenerPortfolioPublico,
+  urlImagenPublica,
   type PortfolioPublico as DatosPortfolio,
   type SeccionConfig,
 } from "../lib/portfolios";
-import "./PortfolioPublico.css";
 
 function urlSegura(valor: string) {
   try {
@@ -89,7 +89,7 @@ export default function PortfolioPublico() {
     certificados,
     contacto,
   } = datos;
-
+const slugPublico = datos.slug;
   const t = (es: string, en: string) =>
     idioma === "en" ? en || es : es || en;
 
@@ -128,10 +128,10 @@ export default function PortfolioPublico() {
           <div className="pp-grid">
             {proyectos.map((proyecto, i) => (
               <article className="pp-card" key={i}>
-                {urlSegura(proyecto.image) && (
+                {urlImagenPublica(proyecto.image, slugPublico) && (
                   <img
                     className="pp-proyecto-imagen"
-                    src={urlSegura(proyecto.image)}
+                    src={urlImagenPublica(proyecto.image, slugPublico)}
                     alt={t(proyecto.title_es, proyecto.title_en)}
                     loading="lazy"
                     referrerPolicy="no-referrer"
@@ -251,10 +251,10 @@ export default function PortfolioPublico() {
           <div className="pp-grid">
             {certificados.map((item, i) => (
               <article className="pp-card" key={i}>
-                {urlSegura(item.image) && (
+                {urlImagenPublica(item.image, slugPublico) && (
                   <img
                     className="pp-proyecto-imagen"
-                    src={urlSegura(item.image)}
+                    src={urlImagenPublica(item.image, slugPublico)}
                     alt={item.title}
                     loading="lazy"
                     referrerPolicy="no-referrer"
@@ -344,10 +344,10 @@ export default function PortfolioPublico() {
 
         <section className="pp-hero">
           <div className="pp-presentacion">
-            {urlSegura(perfil.foto) && (
+            {urlImagenPublica(perfil.foto, slugPublico) && (
               <img
                 className="pp-avatar"
-                src={urlSegura(perfil.foto)}
+                src={urlImagenPublica(perfil.foto, slugPublico)}
                 alt={perfil.nombre}
                 referrerPolicy="no-referrer"
               />
@@ -413,3 +413,4 @@ export default function PortfolioPublico() {
     </main>
   );
 }
+

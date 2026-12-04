@@ -117,4 +117,87 @@ router.get("/:slug", async (req, res) => {
   res.json(rows[0]);
 });
 
+router.get("/:slug/imagenes/:imagenId", async (req, res) => {
+  const slug = req.params.slug.toLowerCase();
+  const { imagenId } = req.params;
+
+  const UUID =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (
+    !UUID.test(imagenId) ||
+    !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)
+  ) {
+    return res.status(404).end();
+  }
+
+  const { rows } = await pool.query(
+    `SELECT i.mime, i.data
+     FROM public.portfolio_imagenes i
+     JOIN public.portfolios p
+       ON p.id = i.portfolio_id
+     LEFT JOIN public.portfolio_config c
+       ON c.portfolio_id = p.id
+     WHERE p.slug = $1
+       AND i.id = $2
+       AND p.publicado = TRUE
+       AND (
+         EXISTS (
+           SELECT 1
+           FROM public.portfolio_perfil pf
+           WHERE pf.portfolio_id = p.id
+             AND pf.foto =
+               '/api/portfolios/' || p.id::text ||
+               '/imagenes/' || i.id::text
+         )
+         OR (
+           'proyectos' = ANY(
+             COALESCE(
+               c.secciones_visibles,
+               ARRAY['proyectos']
+             )
+           )
+           AND EXISTS (
+             SELECT 1
+             FROM public.portfolio_proyectos pr
+             WHERE pr.portfolio_id = p.id
+               AND pr.image =
+                 '/api/portfolios/' || p.id::text ||
+                 '/imagenes/' || i.id::text
+           )
+         )
+         OR (
+           'certificados' = ANY(
+             COALESCE(
+               c.secciones_visibles,
+               ARRAY['certificados']
+             )
+           )
+           AND EXISTS (
+             SELECT 1
+             FROM public.portfolio_certificados ce
+             WHERE ce.portfolio_id = p.id
+               AND ce.image =
+                 '/api/portfolios/' || p.id::text ||
+                 '/imagenes/' || i.id::text
+           )
+         )
+       )`,
+    [slug, imagenId]
+  );
+
+  if (!rows.length) {
+    return res.status(404).end();
+  }
+
+  res.set({
+    "Content-Type": rows[0].mime,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+  });
+
+  res.send(rows[0].data);
+});
+
 export default router;

@@ -22,7 +22,8 @@ export function normalizarUrl(valor) {
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REGEX_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const REGEX_IMAGEN_PROPIA = /^\/api\/imagenes\/\d+$/;
-
+const REGEX_IMAGEN_PORTFOLIO =
+  /^\/api\/portfolios\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/imagenes\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 export function leerId(valor) {
   const id = Number(valor);
   return Number.isInteger(id) && id > 0 ? id : null;
@@ -56,6 +57,31 @@ function validarCampo(clave, spec, entrada) {
       if (v.length > 500) return { error: `${et} es demasiado largo.` };
       return { valor: v };
     }
+
+case "imagen_portfolio": {
+  if (typeof entrada !== "string") {
+    return { error: `${et} debe ser texto.` };
+  }
+
+  const v = entrada.trim();
+
+  if (REGEX_IMAGEN_PORTFOLIO.test(v)) {
+    return { valor: v };
+  }
+
+  const url = normalizarUrl(v);
+
+  if (url === null) {
+    return { error: `${et} no es una imagen válida.` };
+  }
+
+  if (url.length > 500) {
+    return { error: `${et} es demasiado largo.` };
+  }
+
+  return { valor: url };
+}
+
     case "imagen": {
       if (typeof entrada !== "string") return { error: `${et} debe ser texto.` };
       const v = entrada.trim();
@@ -125,4 +151,18 @@ export function validar(body, campos, { crear }) {
     datos[clave] = r.valor;
   }
   return { datos };
+}
+
+export function leerImagenPortfolio(valor) {
+  if (typeof valor !== "string") return null;
+
+  const resultado =
+    REGEX_IMAGEN_PORTFOLIO.exec(valor);
+
+  if (!resultado) return null;
+
+  return {
+    portfolioId: resultado[1],
+    imagenId: resultado[2],
+  };
 }

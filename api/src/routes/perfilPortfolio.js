@@ -4,6 +4,7 @@ import { pool } from "../db.js";
 import { requerirUsuario } from "../authUsuario.js";
 import { validar } from "../validar.js";
 import { perfilCampos } from "../recursos.js";
+import { validarImagenPortfolio } from "../validarImagenPortfolio.js";
 
 const router = Router();
 
@@ -74,7 +75,13 @@ router.put("/:id/perfil", async (req, res) => {
 
   const { datos, error } = validar(
     req.body,
-    { ...perfilCampos, foto: { tipo: "url" } },
+    {
+      ...perfilCampos,
+      foto: {
+        tipo: "imagen_portfolio",
+        et: "La foto",
+      },
+    },
     { crear: true }
   );
 
@@ -82,17 +89,30 @@ router.put("/:id/perfil", async (req, res) => {
     return res.status(400).json({ error });
   }
 
+  // Comprobar que la imagen pertenezca al portfolio.
+  const comprobacion = await validarImagenPortfolio(
+    datos.foto,
+    id,
+    req.usuario.id
+  );
+
+  if (!comprobacion.ok) {
+    return res.status(400).json({
+      error: comprobacion.error,
+    });
+  }
+
   const perfil = { ...perfilVacio, ...datos };
   const campos = Object.keys(perfil);
   const valores = Object.values(perfil);
 
-  const parametros = campos.map(
-    (_, i) => `$${i + 3}`
-  ).join(", ");
+  const parametros = campos
+    .map((_, i) => `$${i + 3}`)
+    .join(", ");
 
-  const actualizar = campos.map(
-    campo => `${campo} = EXCLUDED.${campo}`
-  ).join(", ");
+  const actualizar = campos
+    .map((campo) => `${campo} = EXCLUDED.${campo}`)
+    .join(", ");
 
   const { rows } = await pool.query(
     `INSERT INTO public.portfolio_perfil
@@ -112,6 +132,7 @@ router.put("/:id/perfil", async (req, res) => {
     });
   }
 
+  res.set("Cache-Control", "no-store");
   res.json(rows[0]);
 });
 

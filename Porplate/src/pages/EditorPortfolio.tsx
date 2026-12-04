@@ -1,4 +1,4 @@
-import EditorConfig from "../components/EditorConfig";
+
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Link,
@@ -11,30 +11,43 @@ import {
   guardarPerfil,
   type PerfilPortfolio,
 } from "../lib/portfolios";
+
 import EditorProyectos from "../components/EditorProyectos";
 import EditorSecciones from "../components/EditorSecciones";
+import EditorConfig from "../components/EditorConfig";
+import EditorImagen from "../components/EditorImagen";
+import ImagenPrivada from "../components/ImagenPrivada";
+import BibliotecaImagenes from "../components/BibliotecaImagenes";
+
 import "../admin/admin.css";
 
 export default function EditorPortfolio() {
   const { id } = useParams();
+
   const { data: session, isPending, error: errorSesion } =
     authClient.useSession();
 
   const usuarioId = session?.user?.id;
 
-  const [perfil, setPerfil] = useState<PerfilPortfolio | null>(null);
+  const [perfil, setPerfil] =
+    useState<PerfilPortfolio | null>(null);
+
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
+  const [mostrarEditorImagen, setMostrarEditorImagen] =
+    useState(false);
 
   useEffect(() => {
     if (!id || !usuarioId) return;
 
     let activo = true;
+
     setCargando(true);
     setPerfil(null);
     setError("");
+    setMostrarEditorImagen(false);
 
     obtenerPerfil(id)
       .then((datos) => {
@@ -76,6 +89,7 @@ export default function EditorPortfolio() {
 
     try {
       const actualizado = await guardarPerfil(id, perfil);
+
       setPerfil(actualizado);
       setAviso("Cambios guardados correctamente.");
     } catch (err) {
@@ -112,8 +126,13 @@ export default function EditorPortfolio() {
   if (!perfil) {
     return (
       <main className="contenedor">
-        <p role="alert">{error || "Portfolio no encontrado."}</p>
-        <Link to="/dashboard">Volver al dashboard</Link>
+        <p role="alert">
+          {error || "Portfolio no encontrado."}
+        </p>
+
+        <Link to="/dashboard">
+          Volver al dashboard
+        </Link>
       </main>
     );
   }
@@ -126,15 +145,19 @@ export default function EditorPortfolio() {
           justifyContent: "space-between",
           alignItems: "center",
           padding: "30px 0",
+          gap: 12,
+          flexWrap: "wrap",
         }}
       >
         <h2>Porplate.</h2>
+
         <Link to="/dashboard" className="btn btn-suave">
           Volver al dashboard
         </Link>
       </header>
 
       <h1>Editar portfolio</h1>
+
       <p className="tenue">
         Personalizá tu información.
       </p>
@@ -147,16 +170,21 @@ export default function EditorPortfolio() {
           margin: "30px 0",
         }}
       >
-        <fieldset disabled={guardando} style={{
-          border: 0,
-          padding: 0,
-          display: "grid",
-          gap: "20px",
-        }}>
+        <fieldset
+          disabled={guardando}
+          style={{
+            border: 0,
+            padding: 0,
+            display: "grid",
+            gap: "20px",
+            minWidth: 0,
+          }}
+        >
           <h2>Información personal</h2>
 
           <div className="campo">
             <label htmlFor="nombre">Nombre</label>
+
             <input
               id="nombre"
               value={perfil.nombre}
@@ -170,6 +198,7 @@ export default function EditorPortfolio() {
 
           <div className="campo">
             <label htmlFor="rol">Profesión (ES)</label>
+
             <input
               id="rol"
               value={perfil.rol_es}
@@ -181,6 +210,7 @@ export default function EditorPortfolio() {
 
           <div className="campo">
             <label htmlFor="rol_en">Profesión (EN)</label>
+
             <input
               id="rol_en"
               value={perfil.rol_en}
@@ -192,6 +222,7 @@ export default function EditorPortfolio() {
 
           <div className="campo">
             <label htmlFor="bio">Biografía (ES)</label>
+
             <textarea
               id="bio"
               rows={5}
@@ -204,6 +235,7 @@ export default function EditorPortfolio() {
 
           <div className="campo">
             <label htmlFor="bio_en">Biografía (EN)</label>
+
             <textarea
               id="bio_en"
               rows={5}
@@ -216,6 +248,7 @@ export default function EditorPortfolio() {
 
           <div className="campo">
             <label htmlFor="ubicacion">Ubicación</label>
+
             <input
               id="ubicacion"
               value={perfil.ubicacion}
@@ -225,15 +258,119 @@ export default function EditorPortfolio() {
             />
           </div>
 
-          <div className="campo">
-            <label htmlFor="foto">URL de la foto</label>
-            <input
-              id="foto"
-              value={perfil.foto}
-              onChange={(e) =>
-                cambiar("foto", e.target.value)
-              }
-            />
+          {/* FOTO DE PERFIL */}
+
+          <div
+            style={{
+              border: "1px solid #8884",
+              borderRadius: 16,
+              padding: 20,
+            }}
+          >
+            <h3>Foto de perfil</h3>
+
+            <p className="tenue">
+              Subí una foto desde tu computadora o utilizá
+              un enlace externo.
+            </p>
+
+            {perfil.foto ? (
+              <ImagenPrivada
+                url={perfil.foto}
+                portfolioId={id}
+                alt="Foto de perfil"
+              />
+            ) : (
+              <div
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: "50%",
+                  background: "#8882",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 32,
+                  fontWeight: 600,
+                  margin: "20px 0",
+                }}
+              >
+                {perfil.nombre.charAt(0).toUpperCase() || "?"}
+              </div>
+            )}
+
+            <div
+              style={{
+                display: "flex",
+                gap: 10,
+                flexWrap: "wrap",
+                margin: "15px 0",
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-primario"
+                onClick={() =>
+                  setMostrarEditorImagen((v) => !v)
+                }
+              >
+                {mostrarEditorImagen
+                  ? "Cerrar editor de imagen"
+                  : perfil.foto
+                    ? "Cambiar foto"
+                    : "Subir foto"}
+              </button>
+
+              {perfil.foto && (
+                <button
+                  type="button"
+                  className="btn btn-suave"
+                  onClick={() => {
+                    cambiar("foto", "");
+                    setMostrarEditorImagen(false);
+                  }}
+                >
+                  Quitar foto
+                </button>
+              )}
+            </div>
+
+            {mostrarEditorImagen && (
+              <EditorImagen
+                portfolioId={id}
+                formato="cuadrado"
+                onGuardar={(url) => {
+                  cambiar("foto", url);
+                  setMostrarEditorImagen(false);
+
+                  setAviso(
+                    "Foto subida. Guardá los cambios para aplicarla al perfil."
+                  );
+                }}
+              />
+            )}
+
+            {!perfil.foto.startsWith("/api/portfolios/") && (
+              <div className="campo">
+                <label htmlFor="foto">
+                  URL de la foto (opcional)
+                </label>
+
+                <input
+                  id="foto"
+                  value={perfil.foto}
+                  placeholder="https://..."
+                  onChange={(e) =>
+                    cambiar("foto", e.target.value)
+                  }
+                />
+              </div>
+            )}
+
+            {perfil.foto.startsWith("/api/portfolios/") && (
+              <p className="tenue">
+                Imagen almacenada en Porplate.
+              </p>
+            )}
           </div>
 
           <h2>Contacto y redes sociales</h2>
@@ -248,7 +385,10 @@ export default function EditorPortfolio() {
             ] as const
           ).map(([campo, titulo]) => (
             <div className="campo" key={campo}>
-              <label htmlFor={campo}>{titulo}</label>
+              <label htmlFor={campo}>
+                {titulo}
+              </label>
+
               <input
                 id={campo}
                 type={campo === "email" ? "email" : "text"}
@@ -268,6 +408,7 @@ export default function EditorPortfolio() {
                 cambiar("disponible", e.target.checked)
               }
             />
+
             {" "}Disponible para trabajar
           </label>
         </fieldset>
@@ -285,13 +426,16 @@ export default function EditorPortfolio() {
           className="btn btn-primario"
           disabled={guardando}
         >
-          {guardando ? "Guardando..." : "Guardar cambios"}
+          {guardando
+            ? "Guardando..."
+            : "Guardar cambios"}
         </button>
       </form>
 
       <EditorProyectos portfolioId={id} />
-<EditorSecciones portfolioId={id} />
-<EditorConfig portfolioId={id} />
+      <EditorSecciones portfolioId={id} />
+      <EditorConfig portfolioId={id} />
+      <BibliotecaImagenes portfolioId={id} />
     </main>
   );
 }
